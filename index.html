@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>STUDORA — Power your mind.</title>
 <meta name="description" content="STUDORA turns your study materials into notes, quizzes, flashcards and a personalised study plan.">
-<link rel="icon" href="assets/logo.jpeg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="logo.jpeg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--deep:#102A43;--ocean:#1D5D8F;--teal:#17A6A1;--mint:#83E4C3;--ice:#F3F8FC;--bg:#F3F8FC;--surf:#fff;--tx:#102A43;--mut:#5b7189;--bd:#d5e3ee;--warn:#b45309;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -57,10 +57,10 @@ main{padding:24px;min-width:0}.mh{display:none;align-items:center;gap:10px;margi
 </style></head><body>
 <div id="root"></div><div id="toast" class="toast" hidden></div>
 <script>
-const LOGO="assets/logo.jpeg";
+const LOGO="logo.jpeg";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let S={user:null,subjects:[],sessions:[],cards:[],theme:null};
+let S={user:null,subjects:[],sessions:[],cards:[],topics:[],notes:[],profile:{},theme:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem('studora')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('studora',JSON.stringify(S))}catch(e){}};
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -70,8 +70,8 @@ function toggleTheme(){const dark=document.documentElement.dataset.theme?documen
 theme();
 const today=()=>new Date().toISOString().slice(0,10);
 const FEATS=[["AI Study Assistant","Chat tutor with explanation modes tuned to your branch and semester."],["AI Notes Generator","Turn text or documents into structured, exportable notes."],["PDF Tutor","Ask questions of your own documents with source-aware answers."],["Marks-Based Answers","Answers sized to 1, 5, 10 or 15 marks."],["Quiz Generator","MCQ, true/false and short-answer practice with review."],["Flashcards","Decks with spaced repetition. Live in this preview."],["Exam Analyzer","Topic frequency from the past papers you upload."],["Last-Minute Revision","Condensed revision from your notes and weak topics."],["Smart Study Planner","Daily sessions with priorities and completion tracking. Live in this preview."],["Syllabus Tracker","Topic-level completion per subject."],["Progress Analytics","Study time, consistency and weak areas."]];
-const LIVE={dash:"Dashboard",subjects:"My Subjects",planner:"Study Planner",cards:"Flashcards"};
-const SOON=[["assistant","AI Study Assistant"],["notes","My Notes"],["pdf","PDF Tutor"],["answers","Answer Generator"],["quiz","Quiz Generator"],["exam","Exam Analyzer"],["revision","Revision Center"],["syllabus","Syllabus Tracker"],["analytics","Progress Analytics"],["profile","Profile"],["settings","Settings"]];
+const LIVE={dash:"Dashboard",notes:"My Notes",subjects:"My Subjects",syllabus:"Syllabus Tracker",planner:"Study Planner",cards:"Flashcards",analytics:"Progress Analytics",profile:"Profile",settings:"Settings"};
+const SOON=[["assistant","AI Study Assistant"],["pdf","PDF Tutor"],["answers","Answer Generator"],["quiz","Quiz Generator"],["exam","Exam Analyzer"],["revision","Revision Center"]];
 const logoImg=(c='')=>`<img class="logo ${c}" src="${LOGO}" alt="STUDORA AI logo — Power your mind.">`;
 function home(){return `
 <nav class="top"><div class="wrap">${logoImg()}<button class="btn ghost sm burger" onclick="document.querySelector('.links').classList.toggle('open')" aria-label="Menu">Menu</button>
@@ -106,7 +106,7 @@ const greet=()=>{const h=new Date().getHours();return h<12?'Good morning':h<17?'
 function dash(){const ts=S.sessions.filter(s=>s.date===today()),left=ts.filter(s=>!s.done).length,doneAll=S.sessions.filter(s=>s.done);
 const mins=doneAll.reduce((a,s)=>a+ +s.dur,0),due=S.cards.filter(c=>c.due<=Date.now()).length;
 return `<h1>${greet()}, ${esc(S.user?.name||'Student')}</h1><p style="color:var(--mut)">Let’s make today a productive learning day.</p>
-<div class="stats"><div class="card stat"><b>${left}</b><span>Tasks remaining today</span></div><div class="card stat"><b>${S.subjects.length}</b><span>Subjects</span></div><div class="card stat"><b>${Math.round(mins/6)/10}h</b><span>Study time logged</span></div><div class="card stat"><b>${due}</b><span>Flashcards due</span></div></div>
+<div class="stats"><div class="card stat"><b>${left}</b><span>Tasks remaining today</span></div><div class="card stat"><b>${S.subjects.length}</b><span>Subjects</span></div><div class="card stat"><b>${Math.round(mins/6)/10}h</b><span>Study time logged</span></div><div class="card stat"><b>${due}</b><span>Flashcards due</span></div><div class="card stat"><b>${S.topics.length?Math.round(S.topics.filter(x=>x.done).length/S.topics.length*100):0}%</b><span>Syllabus complete</span></div></div>
 <div class="card"><h3>Today’s plan</h3>${ts.length?ts.map(sessRow).join(''):'<div class="empty">Nothing scheduled yet. <a href="#planner">Plan your first session</a>.</div>'}</div>
 <p><a class="btn sm" href="#planner">Plan My Day</a> <a class="btn sm teal" href="#cards">Create Flashcards</a> <a class="btn sm ghost" href="#subjects">Add Subject</a></p>`}
 function sessRow(s){return `<div class="row"><input type="checkbox" style="width:auto" ${s.done?'checked':''} onchange="tog('${s.id}')" aria-label="Complete"><div class="g"><b>${esc(s.subject)}</b> · ${esc(s.topic)}<br><small style="color:var(--mut)">${s.time||'—'} · ${s.dur} min</small></div><span class="pill">${s.pri}</span><button class="btn ghost sm" onclick="del('sessions','${s.id}')">Delete</button></div>`}
@@ -126,11 +126,32 @@ return `<h1>Flashcards</h1><form class="form" onsubmit="return addCard(event)"><
 ${S.cards.length?`<div class="card" style="margin-top:14px"><h3>All cards</h3>${S.cards.map(c=>`<div class="row"><div class="g">${esc(c.f)} → ${esc(c.b)}</div><button class="btn ghost sm" onclick="del('cards','${c.id}')">Delete</button></div>`).join('')}</div>`:''}`}
 function addCard(e){e.preventDefault();S.cards.push({id:uid(),f:$('#cf').value,b:$('#cb').value,due:Date.now(),n:0});save();toast('Card added');render();return false}
 function rate(id,r){const c=S.cards.find(x=>x.id===id),D=864e5;c.n=r==0?0:c.n+1;c.due=Date.now()+[0.007,1,3,7][r]*D*(r>1?Math.min(c.n,4):1);rv.flip=false;save();render()}
-function soon(k){const n=(SOON.find(x=>x[0]===k)||[,'Feature'])[1];return `<h1>${n}</h1><div class="card"><div class="note">This feature needs the backend (Supabase, server-side AI, document processing), which can’t run inside this hosted preview. The route and navigation are in place; the functionality isn’t built yet.</div></div>`}
+
+const names=()=>[...new Set([...S.subjects.map(s=>s.name),...S.topics.map(t=>t.subject)])];
+function syllabus(){const ns=names(),o=S.subjects.map(s=>`<option>${esc(s.name)}</option>`).join('');
+return `<h1>Syllabus Tracker</h1><form class="form" onsubmit="return addTopic(event)"><div><label>Subject</label>${S.subjects.length?`<select id="ys">${o}</select>`:'<input id="ys" required placeholder="Subject">'}</div><div><label>Topic</label><input id="yt" required></div><button class="btn">Add topic</button></form>
+${ns.length?ns.map(n=>{const t=S.topics.filter(x=>x.subject===n),d=t.filter(x=>x.done).length,p=t.length?Math.round(d/t.length*100):0;return `<div class="card" style="margin-bottom:14px"><h3>${esc(n)} <span class="pill">${p}%</span></h3><div class="bar"><i style="width:${p}%"></i></div>${t.length?t.map(x=>`<div class="row"><input type="checkbox" style="width:auto" ${x.done?'checked':''} onchange="togTopic('${x.id}')" aria-label="Done"><div class="g">${esc(x.name)}</div><button class="btn ghost sm" onclick="del('topics','${x.id}')">Delete</button></div>`).join(''):'<div class="empty">No topics yet.</div>'}</div>`}).join(''):'<div class="card empty">Add a subject or topic to start tracking your syllabus.</div>'}`}
+function addTopic(e){e.preventDefault();S.topics.push({id:uid(),subject:$('#ys').value,name:$('#yt').value,done:false});save();render();return false}
+function togTopic(id){const t=S.topics.find(x=>x.id===id);t.done=!t.done;save();render()}
+function analytics(){const m={};S.sessions.filter(s=>s.done).forEach(s=>m[s.subject]=(m[s.subject]||0)+ +s.dur);const e=Object.entries(m),mx=Math.max(1,...e.map(x=>x[1]));
+const td=S.topics.filter(x=>x.done).length,sp=S.topics.length?Math.round(td/S.topics.length*100):0,ms=S.cards.filter(c=>c.n>=3).length;
+return `<h1>Progress Analytics</h1><div class="stats"><div class="card stat"><b>${S.sessions.filter(s=>s.done).length}/${S.sessions.length}</b><span>Sessions completed</span></div><div class="card stat"><b>${sp}%</b><span>Syllabus completion</span></div><div class="card stat"><b>${ms}/${S.cards.length}</b><span>Cards mastered</span></div></div>
+<div class="card"><h3>Study minutes by subject</h3>${e.length?e.map(x=>`<p style="margin:10px 0 4px">${esc(x[0])} · ${x[1]} min</p><div class="bar"><i style="width:${x[1]/mx*100}%;background:var(--teal)"></i></div>`).join(''):'<div class="empty">Complete a planner session to see your study time here.</div>'}</div>`}
+function notes(){return `<h1>My Notes</h1><div class="note">Write and save your own notes here. AI note generation isn’t connected in this version.</div><form onsubmit="return addNote(event)" class="card" style="margin-bottom:14px"><label>Title</label><input id="nt" required><label>Subject</label><input id="ns"><label>Notes</label><textarea id="nb" rows="6" required style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit"></textarea><br><br><button class="btn">Save note</button></form>
+${S.notes.length?S.notes.map(n=>`<details style="max-width:none"><summary>${esc(n.t)} <span class="pill">${esc(n.s||'General')}</span></summary><p style="white-space:pre-wrap">${esc(n.b)}</p><button class="btn ghost sm" onclick="del('notes','${n.id}')">Delete</button></details>`).join(''):'<div class="card empty">No notes yet.</div>'}`}
+function addNote(e){e.preventDefault();S.notes.push({id:uid(),t:$('#nt').value,s:$('#ns').value,b:$('#nb').value});save();toast('Note saved');render();return false}
+function profile(){const p=S.profile;const f=(i,l,v)=>`<div><label>${l}</label><input id="${i}" value="${esc(v||'')}"></div>`;
+return `<h1>Profile</h1><form class="card form" onsubmit="return saveProf(event)">${f('pn','Name',S.user?.name)}${f('pc','College',p.college)}${f('pb','Branch',p.branch)}${f('py','Semester / year',p.sem)}<button class="btn">Save</button></form>
+<div class="card"><h3>Delete account</h3><p style="color:var(--mut)">Removes your account and all data saved in this browser.</p><button class="btn ghost sm" onclick="wipe()">Delete account</button></div>`}
+function saveProf(e){e.preventDefault();S.user.name=$('#pn').value||S.user.name;S.profile={college:$('#pc').value,branch:$('#pb').value,sem:$('#py').value};save();toast('Profile saved');return false}
+function wipe(){if(!confirm('Delete everything saved in this browser?'))return;try{localStorage.removeItem('studora')}catch(e){}S={user:null,subjects:[],sessions:[],cards:[],topics:[],notes:[],profile:{},theme:S.theme};location.hash='home';render()}
+function settings(){return `<h1>Settings</h1><div class="card"><div class="row"><div class="g"><b>Theme</b><br><small style="color:var(--mut)">Light or dark; remembered on this device.</small></div><button class="btn sm" onclick="toggleTheme()">Switch theme</button></div><div class="row"><div class="g"><b>Export my data</b><br><small style="color:var(--mut)">Downloads a JSON copy.</small></div><button class="btn ghost sm" onclick="exp()">Export</button></div></div>`}
+function exp(){const b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='studora-data.json';a.click()}
+function soon(k){const n=(SOON.find(x=>x[0]===k)||[,'Feature'])[1];return `<h1>${n}</h1><div class="card"><div class="note">This feature needs a backend with a secure AI key and document processing. It is not connected in this version, so nothing is generated here. The page and navigation are in place.</div></div>`}
 function render(){const h=(location.hash||'#home').slice(1);const R=$('#root');
 const appKeys=[...Object.keys(LIVE),...SOON.map(x=>x[0])];
 if(appKeys.includes(h)){if(!S.user){location.hash='login';return}
-const body={dash,subjects,planner,cards}[h]?.()||soon(h);R.innerHTML=shell(h,body);scrollTo(0,0);return}
+const body={dash,subjects,planner,cards,syllabus,analytics,profile,settings,notes}[h]?.()||soon(h);R.innerHTML=shell(h,body);scrollTo(0,0);return}
 if(h==='login'||h==='signup'){R.innerHTML=auth(h);return}
 const keep=scrollY;R.innerHTML=home();if(['features','how','about'].includes(h))document.getElementById(h)?.scrollIntoView();}
 addEventListener('hashchange',render);render();
